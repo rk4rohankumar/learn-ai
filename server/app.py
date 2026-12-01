@@ -1,5 +1,6 @@
 from uuid import UUID
 
+import config
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -11,13 +12,15 @@ from services.conversation_service import conversation_service
 from services.generation_service import generation_service
 from runners.generation_runner import generation_runner
 from events.sse import to_sse
+from arrodes import router as arrodes_router
 
 app = FastAPI()
+app.include_router(arrodes_router)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=config.CORS_ALLOWED_ORIGINS,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

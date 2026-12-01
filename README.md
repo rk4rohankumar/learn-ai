@@ -26,6 +26,9 @@ a provider-agnostic session layer.
   preserved. Distinguishes a *cancellation request* from the *cancellation fact*.
 - **Conversation history** — past conversations are listed and can be reopened; prompts are
   rebuilt purely from persisted state (replayable).
+- **Arrodes portfolio guide** — a separate, stateless SSE endpoint answers visitor questions
+  from verified public portfolio notes. It has no weather-tool access and does not write
+  visitor conversations to the Learn AI database.
 
 ---
 
@@ -121,6 +124,25 @@ These distinctions are what keep the system correct as it grows:
 # needs: DATABASE_URL, ANTHROPIC_API_KEY, OPENWEATHER_API_KEY
 ai-venv/bin/uvicorn app:app --port 8000 --reload
 ```
+
+Run the visitor-only API separately from the Learn AI chat service:
+
+```bash
+# needs: ANTHROPIC_API_KEY; no database or weather key
+ai-venv/bin/uvicorn arrodes_app:app --host 127.0.0.1 --port 8000
+```
+
+It exposes `POST /arrodes/chat`, which accepts a `message` and up to six recent `history`
+entries, then streams `text`, `done`, or `error` SSE events. Requests are limited to 900
+characters and eight per minute per client address. The in-memory limit is intended for one
+API process; a multi-instance deployment should enforce a shared limit at its hosting layer.
+The separate app does not expose the saved-conversation endpoints from the Learn AI chat
+service and does not persist visitor messages.
+
+The portfolio's static build calls the endpoint URL configured by
+`NEXT_PUBLIC_ARRODES_API_URL` (for local development it defaults to
+`http://127.0.0.1:8000/arrodes/chat`). Set that variable at build time before publishing
+the portfolio and allow the portfolio origin in the API's CORS configuration.
 
 **Client** (from `client/`):
 

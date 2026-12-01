@@ -51,6 +51,7 @@ class AnthropicLLMSession(LLMSession):
         self,
         prompt: Prompt,
         tool_definitions: list[ToolDefinition],
+        max_tokens: int = 1024,
     ) -> None:
         # translate provider-neutral PromptMessage -> Anthropic wire shape;
         # this class is the only place that speaks Anthropic
@@ -66,11 +67,12 @@ class AnthropicLLMSession(LLMSession):
             }
             for d in tool_definitions
         ]
+        self._max_tokens = max_tokens
 
     async def stream(self) -> AsyncIterator[LLMEvent]:
         kwargs = dict(
             model=config.LLM_PROVIDER_MODEL,
-            max_tokens=1024,
+            max_tokens=self._max_tokens,
             messages=self._messages,
         )
         if self._system:
@@ -167,8 +169,9 @@ class LLMService:
         self,
         prompt: Prompt,
         tool_definitions: list[ToolDefinition],
+        max_tokens: int = 1024,
     ) -> LLMSession:
-        return AnthropicLLMSession(prompt, tool_definitions)
+        return AnthropicLLMSession(prompt, tool_definitions, max_tokens=max_tokens)
 
     def create_mock_session(
         self,
